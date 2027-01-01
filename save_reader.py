@@ -559,11 +559,13 @@ class SaveProgressReader:
         armor_bottom = (self.get_int_array("Pouch.Armor.EquipIndexes.Bottom") + [-1, -1])[part]
 
         pouch: dict[str, list[dict[str, Any]]] = {}
-        for key, cat, slots, has_life, has_fuse, has_stock, has_effect, equip_field in POUCH_CATEGORIES:
+        for key, cat, default_slots, has_life, has_fuse, has_stock, has_effect, equip_field in POUCH_CATEGORIES:
             names = self.get_str64_array(f"Pouch.{cat}.Content.Name")
-            if len(names) < slots:
+            if not names:
                 pouch[key] = []
                 continue
+            # TOTK stores pouch arrays as two partitions (active + backup).
+            slots = len(names) // 2 if len(names) >= 2 and len(names) % 2 == 0 else min(default_slots, len(names))
             off = part * slots
             life_arr = self.get_int_array(f"Pouch.{cat}.Content.Life") if has_life else []
             stock_arr = self.get_int_array(f"Pouch.{cat}.Content.StockNum") if has_stock else []

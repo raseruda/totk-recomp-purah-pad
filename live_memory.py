@@ -983,7 +983,17 @@ class LiveMemoryReader:
         armor_bottom = (self._read_words(gdm, T_INTARR, "Pouch.Armor.EquipIndexes.Bottom", 0, 2) or [-1, -1])[part]
 
         pouch: dict[str, list[dict[str, Any]]] = {}
-        for key, cat, slots, has_life, has_fuse, has_stock, has_effect, equip_field in POUCH_CATEGORIES:
+        for key, cat, default_slots, has_life, has_fuse, has_stock, has_effect, equip_field in POUCH_CATEGORIES:
+            name_hdr = self._gd_arr_hdr(gdm, T_STRARR, f"Pouch.{cat}.Content.Name")
+            if not name_hdr:
+                pouch[key] = []
+                continue
+            name_cnt = name_hdr[0]
+            # TOTK stores pouch arrays as two partitions (active + backup).
+            slots = name_cnt // 2 if name_cnt >= 2 and name_cnt % 2 == 0 else min(default_slots, name_cnt)
+            if slots <= 0:
+                pouch[key] = []
+                continue
             names = self._read_names(gdm, f"Pouch.{cat}.Content.Name", part * slots, slots)
             if not names:
                 pouch[key] = []
